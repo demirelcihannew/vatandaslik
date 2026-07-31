@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KPSS Vatandaşlık Bilgi Yarışması</title>
+<style>
+  :root{
+    --bg:#10202a;
+    --card:#182d39;
+    --accent:#e0a63b;
+    --accent2:#2f9ba5;
+    --text:#eef5f7;
+    --muted:#a4c0c8;
+    --wrong:#e05252;
+    --right:#3cba7c;
+    --border:#264350;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(circle at 30% 10%,#173540,var(--bg));
+    color:var(--text);min-height:100vh;
+    display:flex;justify-content:center;align-items:flex-start;padding:24px 16px;
+  }
+  .wrap{width:100%;max-width:620px;}
+  header{text-align:center;margin-bottom:18px;}
+  header h1{font-size:1.4rem;font-weight:700;letter-spacing:.3px;}
+  header h1 span{color:var(--accent);}
+  header p{color:var(--muted);font-size:.9rem;margin-top:6px;}
+
+  .topics{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px;}
+  .topic{background:var(--card);border:1.5px solid var(--border);border-radius:14px;
+    padding:16px 14px;cursor:pointer;transition:.15s;text-align:left;color:var(--text);
+    font-size:.95rem;font-weight:600;display:flex;flex-direction:column;gap:4px;}
+  .topic:hover{border-color:var(--accent);background:#1f3a47;}
+  .topic small{color:var(--muted);font-weight:400;font-size:.78rem;}
+  .topic.all{grid-column:1 / -1;background:linear-gradient(90deg,#1f3a47,#24505a);
+    border-color:var(--accent2);}
+
+  .bar{display:flex;justify-content:space-between;align-items:center;
+    background:var(--card);border:1px solid var(--border);
+    border-radius:14px;padding:12px 16px;margin-bottom:16px;font-size:.9rem;}
+  .bar .score{color:var(--accent);font-weight:700;}
+  .topbtns{display:flex;justify-content:space-between;gap:10px;margin-bottom:14px;}
+  .backbtn{background:var(--card);border:1px solid var(--border);color:var(--muted);
+    padding:8px 14px;border-radius:10px;font-size:.82rem;cursor:pointer;}
+  .backbtn:hover{border-color:var(--accent);color:var(--text);}
+  .catbadge{display:inline-block;background:var(--accent2);color:#08252a;font-size:.72rem;
+    padding:3px 10px;border-radius:20px;margin-bottom:12px;font-weight:700;letter-spacing:.3px;}
+  .progress{height:6px;background:var(--border);border-radius:4px;overflow:hidden;margin-bottom:20px;}
+  .progress span{display:block;height:100%;background:linear-gradient(90deg,var(--accent2),var(--accent));width:0;transition:width .4s;}
+
+  .card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:24px;}
+  .qnum{color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;}
+  .question{font-size:1.08rem;line-height:1.6;margin-bottom:20px;font-weight:500;}
+  .question .blank{display:inline-block;min-width:70px;border-bottom:2px dashed var(--accent);
+    color:var(--accent);font-weight:700;text-align:center;padding:0 6px;}
+
+  .options{display:flex;flex-direction:column;gap:10px;}
+  .opt{text-align:left;background:#203c48;border:1.5px solid var(--border);
+    color:var(--text);padding:13px 16px;border-radius:12px;font-size:.98rem;
+    cursor:pointer;transition:.15s;display:flex;align-items:center;gap:12px;}
+  .opt:hover:not(:disabled){border-color:var(--accent);background:#264652;}
+  .opt:disabled{cursor:default;}
+  .opt .k{width:26px;height:26px;flex:none;border-radius:50%;background:var(--border);
+    display:flex;align-items:center;justify-content:center;font-size:.85rem;font-weight:700;}
+  .opt.correct{background:rgba(60,186,124,.18);border-color:var(--right);}
+  .opt.correct .k{background:var(--right);}
+  .opt.wrong{background:rgba(224,82,82,.15);border-color:var(--wrong);}
+  .opt.wrong .k{background:var(--wrong);}
+
+  .fact{margin-top:16px;font-size:.88rem;color:var(--muted);line-height:1.55;display:none;
+    background:#0d1f28;border-left:3px solid var(--accent2);padding:12px 14px;border-radius:8px;}
+  .fact .ans{color:var(--right);font-weight:700;}
+  .fact .exp{color:var(--text);}
+
+  .next{margin-top:20px;width:100%;padding:14px;border:none;border-radius:12px;
+    background:var(--accent);color:#2a1206;font-size:1rem;font-weight:700;
+    cursor:pointer;transition:.15s;display:none;}
+  .next:hover{filter:brightness(1.08);}
+
+  .result{text-align:center;padding:10px 0;}
+  .result .big{font-size:3rem;font-weight:800;color:var(--accent);margin:8px 0;}
+  .result p{color:var(--muted);margin-bottom:16px;}
+  .result .msg{font-size:1.1rem;font-weight:600;margin-bottom:6px;}
+
+  /* Yanlışlar inceleme */
+  .review{margin-top:20px;text-align:left;}
+  .review h3{font-size:1rem;color:var(--accent);margin-bottom:12px;text-align:center;}
+  .revitem{background:#0d1f28;border:1px solid var(--border);border-left:4px solid var(--wrong);
+    border-radius:10px;padding:12px 14px;margin-bottom:10px;font-size:.86rem;line-height:1.5;}
+  .revitem .q{color:var(--text);font-weight:600;margin-bottom:8px;}
+  .revitem .cat{display:inline-block;background:var(--border);color:var(--muted);font-size:.68rem;
+    padding:2px 8px;border-radius:12px;margin-bottom:8px;}
+  .revitem .yours{color:var(--wrong);}
+  .revitem .correct{color:var(--right);}
+  .revitem .exp{color:var(--muted);margin-top:6px;font-style:italic;}
+  .allcorrect{background:rgba(60,186,124,.12);border:1px solid var(--right);border-radius:12px;
+    padding:16px;color:var(--right);font-weight:600;text-align:center;margin-top:16px;}
+
+  footer{text-align:center;color:var(--muted);font-size:.75rem;margin-top:22px;line-height:1.5;}
+  .hidden{display:none;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>📘 KPSS <span>Vatandaşlık</span></h1>
+    <p>Bilgi Yarışması · Boşluğu Doldur</p>
+  </header>
+
+  <div id="menu">
+    <p style="color:var(--muted);font-size:.9rem;text-align:center;">Bir konu seç ya da tüm sorularla karışık oyna:</p>
+    <div class="topics" id="topicList"></div>
+  </div>
+
+  <div id="game" class="hidden">
+    <div class="topbtns">
+      <button class="backbtn" id="backBtn">← Konular</button>
+      <div style="color:var(--muted);font-size:.82rem;align-self:center;" id="topicName"></div>
+    </div>
+    <div class="bar">
+      <div>Soru <span id="qcount">1</span> / <span id="qtotal">0</span></div>
+      <div>Puan: <span class="score" id="score">0</span></div>
+    </div>
+    <div class="progress"><span id="pbar"></span></div>
+    <div class="card" id="card"></div>
+  </div>
+
+  <footer>
+    Sorular kullanıcının KPSS Vatandaşlık not listesinden hazırlanmıştır.<br>
+    Güncel mevzuatla karşılaştırman önerilir 📗
+  </footer>
+</div>
+
+<script>
+/* Her soru: {q, a (doğru), opts (çeldiriciler), cat (konu), note (açıklama)} */
+const DATA = [
+  // ================= TEMEL HUKUK =================
+  {cat:"Temel Hukuk", q:"Hukuk kurallarını diğer toplumsal düzen kurallarından ayıran en temel fark ___ olmasıdır.", a:"maddi yaptırımlı (devlet güvenceli)", opts:["manevi yaptırımlı","vicdani","dini kaynaklı"], note:"Ahlak, din, görgü kuralları da toplumu düzenler ama yaptırımları manevidir. Hukuku ayıran, devlet gücüyle uygulanan maddi yaptırımdır."},
+  {cat:"Temel Hukuk", q:"Bir ülkede belli bir dönemde yürürlükte olan yazılı ve yazısız hukuk kurallarının tamamına ___ denir.", a:"pozitif (müsbet) hukuk", opts:["mevzu hukuk","tabii hukuk","ideal hukuk"], note:"Pozitif hukuk hem yazılı (mevzuat) hem yazısız (örf-adet) kuralları kapsar. Sadece yazılı olanı 'mevzu hukuk'tur."},
+  {cat:"Temel Hukuk", q:"Sadece yetkili makamlarca konulmuş yazılı hukuk kurallarının tamamına ___ denir.", a:"mevzu hukuk", opts:["pozitif hukuk","tabii hukuk","örf-adet hukuku"], note:"Mevzu hukuk yalnızca yazılı kuralları içerir; pozitif hukukun yazılı kısmıdır."},
+  {cat:"Temel Hukuk", q:"Somut bir uyuşmazlığa uygulanacak hiçbir kuralın bulunmamasına ___ denir; bu durumda hakim hukuk yaratır.", a:"hukuk boşluğu", opts:["kural içi boşluk","kanun boşluğu","takdir yetkisi"], note:"Hukuk boşluğunda hakim TMK m.1 gereği kanun koyucu gibi davranıp kural yaratır. Kural içi boşlukta ise takdir yetkisi kullanır."},
+  {cat:"Temel Hukuk", q:"Hak ehliyeti, ___ başlar.", a:"sağ ve tam doğmak şartıyla anne rahmine düşüldüğü an", opts:["doğumla birlikte","18 yaşında","ergin olmakla"], note:"Cenin, sağ ve tam doğmak koşuluyla ana rahmine düştüğü andan itibaren hak ehliyetine sahiptir (örneğin mirasçı olabilir)."},
+  {cat:"Temel Hukuk", q:"Olağan erginlik yaşı ___'dir.", a:"18", opts:["17","16","15"], note:"Kişi 18 yaşını doldurunca kendiliğinden ergin olur. Evlenme (17) ve mahkeme kararıyla (15+) erginlik ayrı hâllerdir."},
+  {cat:"Temel Hukuk", q:"Olağan evlenme yaşı ___'dir.", a:"17", opts:["18","16","15"], note:"Olağan evlenme yaşı 17'dir. Olağanüstü durumlarda mahkeme kararıyla 16 yaşında evlenilebilir."},
+  {cat:"Temel Hukuk", q:"Mahkeme kararıyla olağanüstü evlenme erginliği ___ yaşın doldurulmasıdır.", a:"16", opts:["17","15","14"], note:"Olağanüstü hâllerde (örn. gebelik) hakim kararıyla 16 yaşını dolduran evlenebilir."},
+  {cat:"Temel Hukuk", q:"Ceset bulunamamasına rağmen kişinin ölümüne kesin gözüyle bakılan durumlara ___ denir.", a:"ölüm karinesi", opts:["gaiplik","ölüm","kısıtlılık"], note:"Ölüm karinesinde ölüm neredeyse kesindir (örn. uçak denize düşer). Mahalli en büyük mülki amir kararıyla nüfustan düşülür."},
+  {cat:"Temel Hukuk", q:"Ölüm tehlikesi içinde kaybolmada gaiplik için ___ geçmesi gerekir.", a:"1 yıl", opts:["5 yıl","2 yıl","15 yıl"], note:"Ölüm tehlikesi içinde kaybolmada 1 yıl (miras için 5 yıl), uzun süre haber alınamamada 5 yıl (miras için 15 yıl) beklenir."},
+  {cat:"Temel Hukuk", q:"Uzun süre haber alınamamada gaiplik için ___ geçmesi gerekir.", a:"5 yıl", opts:["1 yıl","10 yıl","15 yıl"], note:"Uzun süre haber alınamamada 5 yıl geçmelidir. Gaiplik kararını son yerleşim yeri Sulh Hukuk Mahkemesi verir."},
+  {cat:"Temel Hukuk", q:"Yabancıların karşılıklılık esasına göre yararlanabildiği tek siyasi hak ___'dır.", a:"dilekçe hakkı", opts:["seçme hakkı","seçilme hakkı","parti kurma hakkı"], note:"Siyasi haklardan kural olarak sadece Türk vatandaşları yararlanır; dilekçe hakkı ise yabancılara karşılıklılık esasıyla tanınır."},
+  {cat:"Temel Hukuk", q:"Bir kimsenin kendi hakkını korumak için orantılı güç kullanmasına ___ denir; ceza verilmez.", a:"meşru müdafaa (haklı savunma)", opts:["zaruret hali","ikrah","gabin"], note:"Meşru müdafaada saldırıya karşı orantılı savunma yapılır ve ceza verilmez. Zaruret hâlinde ise ceza yoktur ama tazminat ödenir."},
+  {cat:"Temel Hukuk", q:"Vasiyetname yapabilmek için ___ doldurmak ve ayırt etme gücüne sahip olmak şarttır.", a:"15 yaşını", opts:["18 yaşını","17 yaşını","16 yaşını"], note:"Vasiyet için tam ehliyet gerekmez; 15 yaşını doldurmuş ve ayırt etme gücü olan kişi vasiyetname yapabilir."},
+  {cat:"Temel Hukuk", q:"Dernekler önceden izin almaksızın en az ___ ile kurulur.", a:"7 gerçek veya tüzel kişi", opts:["30 Türk vatandaşı","3 kişi","tek kişi"], note:"Dernek en az 7 kişiyle, vakıf tek kişiyle, siyasi parti 30 kişiyle kurulur. Hiçbiri için önceden izin gerekmez."},
+  {cat:"Temel Hukuk", q:"Siyasi partiler önceden izin almaksızın en az ___ tarafından kurulur.", a:"30 Türk vatandaşı", opts:["7 kişi","20 milletvekili","100 kişi"], note:"Parti kurmak için 30 Türk vatandaşı yeterlidir; mecliste grup kurmak içinse 20 milletvekili gerekir."},
+  {cat:"Temel Hukuk", q:"İrade ile beyan arasındaki bilerek yaratılan uyumsuzluğa ___ denir; işlem kesin hükümsüzdür.", a:"muvazaa (danışıklık)", opts:["gabin","hile","ikrah"], note:"Muvazaada taraflar bilerek gerçek iradelerinden farklı görünen bir işlem yaratır (danışıklık). İşlem kesin hükümsüzdür."},
+  {cat:"Temel Hukuk", q:"Bir sözleşmede taraflardan birinin darda kalmasından yararlanarak aşırı yarar sağlamaya ___ denir.", a:"gabin (aşırı yararlanma)", opts:["muvazaa","hile","ikrah"], note:"Gabin; darlık, tecrübesizlik veya düşüncesizlikten yararlanıp edimler arasında aşırı oransızlık yaratmaktır."},
+  {cat:"Temel Hukuk", q:"Hakların kazanılmasında geçerli olan temel ilke ___ ilkesidir.", a:"iyi niyet (sübjektif iyi niyet)", opts:["dürüstlük","kusur","nisbilik"], note:"Hak KAZANIRKEN iyi niyet (sübjektif), hak KULLANIRKEN dürüstlük (objektif) ilkesi geçerlidir."},
+  {cat:"Temel Hukuk", q:"Hakların kullanılmasında geçerli olan temel ilke ___ ilkesidir.", a:"dürüstlük (objektif iyi niyet)", opts:["iyi niyet","ivazlılık","irade özerkliği"], note:"Dürüstlük ilkesi (TMK m.2) hakları kullanırken ve borçları ifa ederken uygulanır."},
+  {cat:"Temel Hukuk", q:"Bir eşya üzerinde doğrudan fiili hakimiyet kurmaya ___ denir; bu bir hak değil fiili durumdur.", a:"zilyetlik", opts:["mülkiyet","tasarruf","intifa"], note:"Zilyetlik eşya üzerindeki fiili hakimiyettir; mülkiyet ise hukuki bir haktır. Kiracı zilyettir ama malik değildir."},
+  {cat:"Temel Hukuk", q:"Yeni bir kanunun eski kanunu yürürlükten kaldırmasına ___ denir.", a:"ilga", opts:["mülga","tecdit","ibra"], note:"Kaldırma işlemine 'ilga', kaldırılan (yürürlükten kalkan) kanuna ise 'mülga' denir."},
+  {cat:"Temel Hukuk", q:"Kamu davası açma görevi ve yetkisi ___ aittir.", a:"Cumhuriyet Savcısına", opts:["hakime","valiye","kolluğa"], note:"Ceza yargılamasında kamu davasını Cumhuriyet Savcısı açar; hakim ise davayı yargılar ve karar verir."},
+
+  // ================= ANAYASA TARİHİ =================
+  {cat:"Anayasa Tarihi", q:"Türk tarihinin ilk anayasası ___'dir.", a:"1876 Kanun-i Esasi", opts:["1921 Anayasası","1924 Anayasası","1961 Anayasası"], note:"1876 Kanun-i Esasi ilk Osmanlı-Türk anayasasıdır. Yasama iki kanatlıydı: Meclis-i Mebusan (seçilmiş) ve Meclis-i Ayan (padişah atamalı)."},
+  {cat:"Anayasa Tarihi", q:"Türk anayasa tarihinin tek 'çerçeve' ve 'yumuşak' anayasası ___'dır.", a:"1921 Anayasası (Teşkilat-ı Esasiye)", opts:["1876 Kanun-i Esasi","1924 Anayasası","1982 Anayasası"], note:"1921 kısa, çerçeve niteliğinde ve yumuşak (kolay değiştirilebilen) tek anayasamızdır. Meclis hükümeti sistemi uygulanmıştır."},
+  {cat:"Anayasa Tarihi", q:"'Devletin dini İslam'dır' maddesi anayasadan ___ yılında çıkarılmıştır.", a:"1928", opts:["1924","1937","1921"], note:"1924 Anayasası'ndaki bu ifade 1928'de çıkarıldı; laiklik ilkesi ise 1937'de anayasaya girdi."},
+  {cat:"Anayasa Tarihi", q:"Laiklik ilkesi anayasaya ilk kez ___ yılında girmiştir.", a:"1937", opts:["1928","1924","1961"], note:"Altı Ok'un anayasaya girişi 1937'dedir; laiklik de bu tarihte anayasal ilke olmuştur."},
+  {cat:"Anayasa Tarihi", q:"Kuvvetler ayrılığı ilkesini ve çoğulcu demokrasiyi benimseyen ilk anayasamız ___'dır.", a:"1961 Anayasası", opts:["1924 Anayasası","1982 Anayasası","1921 Anayasası"], note:"1961; kuvvetler ayrılığı, çoğulcu demokrasi ve sosyal devlet ilkelerini getiren ilk anayasadır. AYM, YSK, MGK ilk kez burada kuruldu."},
+  {cat:"Anayasa Tarihi", q:"Anayasa Mahkemesi, YSK ve MGK ilk kez ___ ile kurulmuştur.", a:"1961 Anayasası", opts:["1982 Anayasası","1924 Anayasası","1876 Kanun-i Esasi"], note:"Bu üç kurum ilk kez 1961 Anayasası ile kurulmuştur."},
+  {cat:"Anayasa Tarihi", q:"Türk tarihinin en sert ve kazuistik (ayrıntıcı) anayasası ___'dır.", a:"1982 Anayasası", opts:["1961 Anayasası","1924 Anayasası","1921 Anayasası"], note:"1982; katı (zor değiştirilen) ve kazuistik (ayrıntılı düzenleyen) bir anayasadır. 1921 ise tam tersine yumuşak ve çerçevedir."},
+  {cat:"Anayasa Tarihi", q:"Padişahın yetkilerini ilk kez sınırlandıran belge ___'tır (anayasa değil, anayasal belge).", a:"1808 Sened-i İttifak", opts:["1839 Tanzimat Fermanı","1876 Kanun-i Esasi","1856 Islahat Fermanı"], note:"Sened-i İttifak (1808), ayanlarla imzalanıp padişah yetkisini ilk kez sınırlayan anayasal belgedir; ancak anayasa değildir."},
+  {cat:"Anayasa Tarihi", q:"Kanun üstünlüğü ilkesi ilk kez ___ ile kabul edilmiştir.", a:"1839 Tanzimat Fermanı", opts:["1808 Sened-i İttifak","1876 Kanun-i Esasi","1856 Islahat Fermanı"], note:"Tanzimat Fermanı (1839) ile devlet, gücünü kanunla sınırlayacağını kabul etmiştir (kanun üstünlüğü)."},
+  {cat:"Anayasa Tarihi", q:"Meclis Hükümeti Sisteminin uygulandığı tek anayasamız ___'dır.", a:"1921 Teşkilat-ı Esasiye", opts:["1924 Anayasası","1961 Anayasası","1876 Kanun-i Esasi"], note:"1921'de yasama ve yürütme mecliste toplanmıştı (meclis hükümeti). 1924 ise karma sisteme geçti."},
+  {cat:"Anayasa Tarihi", q:"1924 Anayasası ___ benimsemiştir.", a:"Karma Hükümet Sistemini", opts:["Meclis Hükümeti Sistemini","Başkanlık Sistemini","Yarı Başkanlık Sistemini"], note:"1924; meclis hükümeti ile parlamenter sistemin karışımı olan karma sistemi uygulamıştır."},
+  {cat:"Anayasa Tarihi", q:"Atatürk Milliyetçiliği ilkesi anayasaya ilk kez ___ ile girmiştir.", a:"1982 Anayasası", opts:["1961 Anayasası","1924 Anayasası","1937 değişikliği"], note:"1961'de 'milli devlet' ifadesi vardı; 'Atatürk Milliyetçiliği' kavramı ilk kez 1982 ile anayasaya girdi."},
+
+  // ================= TEMEL İLKELER & HAKLAR =================
+  {cat:"İlkeler & Haklar", q:"1982 Anayasası'nın değiştirilemeyecek maddeleri ilk ___ maddedir.", a:"üç (3)", opts:["iki","dört","beş"], note:"İlk 3 madde (devletin şekli, cumhuriyetin nitelikleri, bütünlük-dil-bayrak-başkent) değiştirilemez ve değiştirilmesi teklif edilemez."},
+  {cat:"İlkeler & Haklar", q:"Siyasi partilere üye olma yaşı ___'dir.", a:"18", opts:["17","16","20"], note:"18 yaşını dolduran her Türk vatandaşı partiye üye olabilir. Hakim, savcı, asker, memur ve yükseköğretim öncesi öğrenciler üye olamaz."},
+  {cat:"İlkeler & Haklar", q:"Temel hak ve hürriyetler yalnızca ___ ile sınırlanabilir.", a:"kanun", opts:["Cumhurbaşkanlığı kararnamesi","yönetmelik","genelge"], note:"Sınırlama ancak kanunla, Anayasanın sözüne-ruhuna, demokratik toplum düzenine ve ölçülülük ilkesine uygun yapılabilir."},
+  {cat:"İlkeler & Haklar", q:"OHAL'de temel haklar durdurulabilir ancak ___ dokunulamaz.", a:"çekirdek haklara", opts:["sosyal haklara","siyasi haklara","ekonomik haklara"], note:"Çekirdek haklar: yaşama hakkı, maddi-manevi bütünlük, din-vicdan hürriyeti, masumiyet karinesi, suç/cezaların geriye yürümemesi."},
+  {cat:"İlkeler & Haklar", q:"Kamu Başdenetçisi (Ombudsman) ___ seçilir.", a:"TBMM tarafından gizli oyla ve 4 yıllığına", opts:["Cumhurbaşkanınca 5 yıllığına","TBMM'ce 5 yıllığına","Cumhurbaşkanınca 4 yıllığına"], note:"Kamu Başdenetçisi TBMM'ce gizli oyla 4 yıllığına seçilir. Başvuru için idari yolların tüketilmesi gerekir ve ücretsizdir."},
+  {cat:"İlkeler & Haklar", q:"Memurlar ve diğer kamu görevlileri toplu sözleşme yapabilir ancak ___ sahip değildir.", a:"grev hakkına", opts:["sendika hakkına","dilekçe hakkına","toplu sözleşme hakkına"], note:"Memurlar sendikaya üye olabilir ve toplu sözleşme yapabilir, ancak grev hakları yoktur (kamu hizmetinin sürekliliği ilkesi)."},
+  {cat:"İlkeler & Haklar", q:"Siyasi haklar anayasada ___ olarak bilinir.", a:"Aktif Statü (Katılma) Hakları", opts:["Pozitif Statü (İsteme) Hakları","Negatif Statü (Koruyucu) Hakları","Sosyal Haklar"], note:"Siyasi haklar = Aktif statü (katılma); sosyal haklar = Pozitif statü (isteme); kişi hakları = Negatif statü (koruyucu)."},
+  {cat:"İlkeler & Haklar", q:"Sosyal haklar anayasada ___ olarak bilinir.", a:"Pozitif Statü (İsteme) Hakları", opts:["Aktif Statü (Katılma) Hakları","Negatif Statü (Koruyucu) Hakları","Kişi Hakları"], note:"Sağlık, eğitim, konut gibi devletten bir şey isteme hakları pozitif statü haklarıdır."},
+  {cat:"İlkeler & Haklar", q:"Kişi hakları anayasada ___ olarak bilinir.", a:"Negatif Statü (Koruyucu) Hakları", opts:["Aktif Statü Hakları","Pozitif Statü Hakları","Ekonomik Haklar"], note:"Kişi hakları, devletin bireye müdahale etmemesini isteyen koruyucu (negatif statü) haklardır (örn. konut dokunulmazlığı)."},
+  {cat:"İlkeler & Haklar", q:"Bilgi edinme hakkı anayasaya ___ eklenmiştir.", a:"2010 halk oylaması ile", opts:["1999'da","1995'te","2017'de"], note:"Bilgi edinme hakkı 2010 referandumuyla anayasaya girmiştir."},
+  {cat:"İlkeler & Haklar", q:"Özelleştirme anayasaya ___ girmiştir.", a:"1999'da", opts:["2010'da","1995'te","2001'de"], note:"Kamu mal/işletmesinin özel sektöre devri (özelleştirme) 1999'da anayasal dayanağa kavuştu."},
+  {cat:"İlkeler & Haklar", q:"Kapatılan partiye sebep olan mensuplar ___ başka partide kurucu/yönetici olamaz.", a:"5 yıl süreyle", opts:["3 yıl süreyle","ömür boyu","1 yıl süreyle"], note:"Beyan ve eylemleriyle kapatmaya sebep olan üyeler 5 yıl başka partide kurucu, yönetici veya denetçi olamaz."},
+  {cat:"İlkeler & Haklar", q:"Siyasi partiler mecliste grup kurabilmek için en az ___ sahip olmalıdır.", a:"20 milletvekiline", opts:["30 milletvekiline","10 milletvekiline","5 milletvekiline"], note:"Mecliste grup kurma sayısı 20'dir. Partiyi kurmak için ise 30 vatandaş yeterlidir (karıştırmamak lazım)."},
+  {cat:"İlkeler & Haklar", q:"Vatandaşlıktan çıkarma kararlarına karşı itiraz mercii ___'dır.", a:"Danıştay", opts:["Anayasa Mahkemesi","Yargıtay","Uyuşmazlık Mahkemesi"], note:"Vatandaşlıktan çıkarma idari bir işlemdir; itiraz idari yargının üst mercii Danıştay'a yapılır."},
+
+  // ================= YASAMA (TBMM) =================
+  {cat:"Yasama", q:"TBMM'nin üye tam sayısı ___'dür.", a:"600", opts:["550","450","650"], note:"2017 değişikliğiyle milletvekili sayısı 550'den 600'e çıkarıldı."},
+  {cat:"Yasama", q:"Milletvekili seçilme yaşı ___'dir.", a:"18", opts:["25","30","40"], note:"2017 değişikliğiyle seçilme yaşı 25'ten 18'e indirildi."},
+  {cat:"Yasama", q:"Genel seçimler ile Cumhurbaşkanlığı seçimleri ___ yapılır.", a:"5 yılda bir, aynı gün", opts:["4 yılda bir","7 yılda bir","5 yılda bir, ayrı gün"], note:"2017 sistemiyle iki seçim 5 yılda bir ve aynı gün yapılır."},
+  {cat:"Yasama", q:"Seçimler sadece ___ geriye bırakılabilir.", a:"savaş sebebiyle TBMM kararıyla 1 yıl", opts:["OHAL'de 6 ay","Cumhurbaşkanı kararıyla","seferberlikte 2 yıl"], note:"Seçimlerin ertelenmesi yalnızca savaş nedeniyle ve TBMM kararıyla 1 yıl mümkündür."},
+  {cat:"Yasama", q:"TBMM'nin toplantı yeter sayısı en az ___'dür.", a:"200 milletvekili (1/3)", opts:["151 milletvekili","301 milletvekili","360 milletvekili"], note:"Toplanmak için üye tam sayısının 1/3'ü (200) gerekir. Karar için ise katılanların salt çoğunluğu, ama en az 151."},
+  {cat:"Yasama", q:"TBMM'nin karar yeter sayısı hiçbir zaman ___ az olamaz.", a:"151'den", opts:["200'den","301'den","139'dan"], note:"Karar yeter sayısı katılanların salt çoğunluğudur ama hiçbir zaman üye tam sayısının 1/4'ünün 1 fazlası olan 151'in altına inemez."},
+  {cat:"Yasama", q:"TBMM her yıl kendiliğinden ___ toplanır.", a:"1 Ekim'de", opts:["1 Eylül'de","1 Kasım'da","1 Ocak'ta"], note:"Meclis her yıl 1 Ekim'de kendiliğinden toplanır ve bir yasama yılında en fazla 3 ay tatil yapabilir."},
+  {cat:"Yasama", q:"TBMM genel ve özel af için üye tam sayısının ___ gerekir.", a:"3/5'inin (360) gizli oyu", opts:["salt çoğunluğu","2/3'ü","1/3'ü"], note:"Af için 3/5 (360) gizli oy gerekir. Orman yakma suçları affedilemez."},
+  {cat:"Yasama", q:"Anayasa değişikliği teklifini en az ___ yapabilir.", a:"200 milletvekili (1/3)", opts:["360 milletvekili","151 milletvekili","301 milletvekili"], note:"Teklif için 1/3 (200), kabul için 3/5 (360) gerekir. Teklif ve kabul sayısını karıştırmamak önemli."},
+  {cat:"Yasama", q:"Anayasa değişikliğinin kabulü için en az ___ gizli oy gerekir.", a:"360 (3/5)", opts:["301 (salt çoğunluk)","400 (2/3)","200 (1/3)"], note:"Kabul için en az 360 (3/5). 360-400 arası oyla kabul edilirse Cumhurbaşkanı halkoyuna sunabilir; 400+ ise doğrudan kabul edilebilir."},
+  {cat:"Yasama", q:"Kanun teklif etmeye sadece ___ yetkilidir.", a:"Milletvekilleri", opts:["Cumhurbaşkanı","Bakanlar","Cumhurbaşkanı ve milletvekilleri"], note:"2017 sonrası kanun teklifi yalnızca milletvekillerince yapılır (eskiden Bakanlar Kurulu 'tasarı' verebiliyordu)."},
+  {cat:"Yasama", q:"Cumhurbaşkanının kanunları inceleme ve yayımlama süresi ___'dür.", a:"15 gün", opts:["30 gün","10 gün","7 gün"], note:"Cumhurbaşkanı kanunu 15 gün içinde yayımlar ya da uygun bulmazsa gerekçesiyle meclise geri gönderir (veto)."},
+  {cat:"Yasama", q:"Cumhurbaşkanı ___ geri gönderemez (veto edemez).", a:"Bütçe Kanununu", opts:["anayasa değişikliğini","af kanununu","hiçbir kanunu"], note:"Cumhurbaşkanı kanunları veto edebilir ancak Bütçe Kanununu geri gönderemez."},
+  {cat:"Yasama", q:"Meclis, geri gönderilen kanunu ___ aynen kabul ederse Cumhurbaşkanı yayımlamak zorundadır.", a:"üye tam sayısının salt çoğunluğuyla (301)", opts:["360 oyla","200 oyla","151 oyla"], note:"Veto edilen kanun aynen 301 (salt çoğunluk) oyla tekrar kabul edilirse Cumhurbaşkanı yayımlamak zorundadır."},
+  {cat:"Yasama", q:"Erken seçim kararında seçimler karardan itibaren ___ yapılır.", a:"60 gün sonraki ilk Pazar", opts:["90 gün sonra","45 gün sonra","30 gün sonra"], note:"Seçimlerin yenilenmesi (erken seçim) kararından sonraki 60. günü izleyen ilk Pazar seçim yapılır."},
+  {cat:"Yasama", q:"Milletvekili dokunulmazlığını sadece ___ kaldırabilir.", a:"TBMM Genel Kurulu", opts:["Anayasa Mahkemesi","Cumhurbaşkanı","Meclis Başkanı"], note:"Dokunulmazlığı yalnızca TBMM Genel Kurulu kaldırır. Karara karşı 7 gün içinde AYM'ye başvurulabilir."},
+  {cat:"Yasama", q:"2017 değişikliğiyle ___ kaldırılmıştır.", a:"Başbakanlık, Bakanlar Kurulu, Gensoru, KHK", opts:["Meclis soruşturması","yazılı soru","meclis araştırması"], note:"2017'de Başbakanlık, Bakanlar Kurulu, gensoru, güvenoyu ve KHK kaldırıldı. Sözlü soru da kalktı; yazılı soru kaldı."},
+  {cat:"Yasama", q:"Meclis soruşturmasında Yüce Divana sevk için ___ gerekir.", a:"400 oy", opts:["360 oy","301 oy","151 oy"], note:"Meclis soruşturmasında: önerge 301, komisyon kurulması 360, Yüce Divana sevk 400 oy gerektirir."},
+  {cat:"Yasama", q:"Savaş ilanı ve TSK'nın kullanılmasına karar verme yetkisi ___ aittir.", a:"TBMM'ye", opts:["Cumhurbaşkanına","MGK'ya","Genelkurmaya"], note:"Savaş ilanı ve TSK kullanımı TBMM'ye aittir. Ancak meclis tatildeyken ani saldırıda bu yetki Cumhurbaşkanına geçer."},
+  {cat:"Yasama", q:"Siyasi partilerin merkezleri ___ bulunmak zorundadır.", a:"Ankara'da", opts:["İstanbul'da","seçim çevresinde","herhangi bir ilde"], note:"Türkiye'de siyasi partilerin genel merkezleri Ankara'da bulunmak zorundadır."},
+
+  // ================= YÜRÜTME =================
+  {cat:"Yürütme", q:"Yürütme yetkisi ve görevi sadece ___ aittir.", a:"Cumhurbaşkanına", opts:["Bakanlar Kuruluna","Cumhurbaşkanı ve TBMM'ye","Başbakana"], note:"2017 sistemiyle yürütme tek başına Cumhurbaşkanına aittir; Başbakanlık ve Bakanlar Kurulu kaldırılmıştır."},
+  {cat:"Yürütme", q:"Cumhurbaşkanı seçilebilmek için en az ___ doldurmuş olmak gerekir.", a:"40 yaşını", opts:["35 yaşını","30 yaşını","45 yaşını"], note:"Cumhurbaşkanı adayı 40 yaşını doldurmuş, yükseköğrenim mezunu ve milletvekili seçilme yeterliğine sahip olmalıdır."},
+  {cat:"Yürütme", q:"Cumhurbaşkanının görev süresi ___'dır.", a:"5 yıl", opts:["7 yıl","4 yıl","6 yıl"], note:"Görev süresi 5 yıldır ve bir kişi kural olarak en fazla iki defa seçilebilir."},
+  {cat:"Yürütme", q:"Bir kişi kural olarak en fazla ___ Cumhurbaşkanı seçilebilir.", a:"iki defa", opts:["üç defa","bir defa","sınırsız"], note:"En fazla iki dönem seçilebilir. İstisna: ikinci dönemde meclis seçimleri yenilerse bir kez daha aday olabilir."},
+  {cat:"Yürütme", q:"Cumhurbaşkanı adaylığı için en az ___ imza verebilir.", a:"100.000 seçmen", opts:["50.000 seçmen","20 milletvekili","1 milyon seçmen"], note:"Aday; siyasi parti grupları, son seçimde %5 oy alan partiler veya en az 100.000 seçmenin imzasıyla gösterilir."},
+  {cat:"Yürütme", q:"Vali, büyükelçi gibi üst kademe yöneticilerini ___ atar.", a:"Cumhurbaşkanı", opts:["TBMM","İçişleri Bakanı","Bakanlar Kurulu"], note:"Cumhurbaşkanı yardımcılarını, bakanları ve üst kademe kamu yöneticilerini (vali, büyükelçi) atar ve görevden alır."},
+  {cat:"Yürütme", q:"Milli Güvenlik Kurulu (MGK) ___ toplanır.", a:"Cumhurbaşkanı başkanlığında 2 ayda bir", opts:["ayda bir","3 ayda bir","Başbakan başkanlığında"], note:"MGK, Cumhurbaşkanı başkanlığında 2 ayda bir toplanır. Kararları tavsiye niteliğindedir."},
+  {cat:"Yürütme", q:"OHAL ilan etme yetkisi süresi ___ olmak üzere Cumhurbaşkanına aittir.", a:"6 ayı geçmemek", opts:["4 ayı geçmemek","1 yılı geçmemek","3 ayı geçmemek"], note:"Cumhurbaşkanı 6 ayı geçmemek üzere OHAL ilan eder. Süreyi uzatma yetkisi (her defasında 4 ay) TBMM'dedir."},
+  {cat:"Yürütme", q:"OHAL süresini uzatma yetkisi ___ aittir.", a:"TBMM'ye", opts:["Cumhurbaşkanına","MGK'ya","Bakanlar Kuruluna"], note:"OHAL'i Cumhurbaşkanı ilan eder ama uzatma yetkisi (her seferinde en fazla 4 ay) TBMM'ye aittir."},
+  {cat:"Yürütme", q:"Genelkurmay Başkanı ___ tarafından atanır.", a:"Cumhurbaşkanı", opts:["TBMM","Milli Savunma Bakanı","MGK"], note:"Genelkurmay Başkanı Cumhurbaşkanınca atanır ve görev süresince Milli Savunma Bakanına karşı sorumludur."},
+  {cat:"Yürütme", q:"Devlet Denetleme Kurulu (DDK) ___ bağlıdır.", a:"Cumhurbaşkanlığına", opts:["TBMM'ye","Adalet Bakanlığına","Başbakanlığa"], note:"DDK Cumhurbaşkanlığına bağlıdır; TSK dahil tüm kamu kurumlarını denetler ama yargı organlarını denetleyemez."},
+  {cat:"Yürütme", q:"Cumhurbaşkanlığı kararnameleri ___ ihtiyaç duymaz.", a:"yetki kanununa", opts:["TBMM onayına","AYM iznine","referanduma"], note:"CBK'lar yetkisini doğrudan anayasadan alır, ayrı bir yetki kanununa ihtiyaç duymaz."},
+  {cat:"Yürütme", q:"Cumhurbaşkanlığı makamı tamamen boşalırsa yenisi seçilene kadar ___ vekalet eder.", a:"Cumhurbaşkanı Yardımcısı", opts:["Meclis Başkanı","Başbakan","Anayasa Mahkemesi Başkanı"], note:"Makam boşalırsa (ölüm, istifa) yenisi seçilene kadar Cumhurbaşkanı Yardımcısı vekalet eder."},
+
+  // ================= YARGI =================
+  {cat:"Yargı", q:"Yargı yetkisi Türk Milleti adına ___ mahkemelerce kullanılır.", a:"bağımsız ve tarafsız", opts:["bağımsız","tarafsız","özerk"], note:"'Tarafsız' ibaresi 2017 değişikliğiyle eklenmiştir; artık mahkemeler 'bağımsız ve tarafsız'dır."},
+  {cat:"Yargı", q:"Anayasadaki 4 Yüksek Mahkeme: AYM, Yargıtay, Danıştay ve ___'dir.", a:"Uyuşmazlık Mahkemesi", opts:["Sayıştay","YSK","Askeri Yargıtay"], note:"4 yüksek mahkeme: AYM, Yargıtay, Danıştay, Uyuşmazlık Mahkemesi. Sayıştay ve YSK yüksek mahkeme DEĞİLDİR."},
+  {cat:"Yargı", q:"Anayasa Mahkemesi ___ üyeden oluşur.", a:"15", opts:["17","11","13"], note:"AYM 15 üyeden oluşur: 12'sini Cumhurbaşkanı, 3'ünü TBMM seçer."},
+  {cat:"Yargı", q:"AYM üyeleri ___ seçilir ve iki defa üye seçilemez.", a:"12 yıllığına", opts:["9 yıllığına","4 yıllığına","ömür boyu"], note:"AYM üyeleri 12 yıllığına seçilir, bir kişi iki defa seçilemez, 65 yaşında emekli olur."},
+  {cat:"Yargı", q:"Siyasi partilerin kapatılması davasını ___ açar.", a:"Yargıtay Cumhuriyet Başsavcısı", opts:["Adalet Bakanı","Cumhurbaşkanı","Danıştay Başsavcısı"], note:"Davayı Yargıtay Cumhuriyet Başsavcısı açar, kapatma kararını ise Anayasa Mahkemesi verir."},
+  {cat:"Yargı", q:"Siyasi partilerin kapatılması kararını ___ verir.", a:"Anayasa Mahkemesi", opts:["Yargıtay","Danıştay","YSK"], note:"Kapatma davasını Başsavcı açar; kararı AYM verir. Partilerin mali denetimini de Sayıştay yardımıyla AYM yapar."},
+  {cat:"Yargı", q:"Cumhurbaşkanı ve bakanları Yüce Divan sıfatıyla ___ yargılar.", a:"Anayasa Mahkemesi", opts:["Yargıtay","Danıştay","Uyuşmazlık Mahkemesi"], note:"AYM, Yüce Divan sıfatıyla Cumhurbaşkanı, bakanlar ve yüksek yargı üyelerini görev suçlarından yargılar."},
+  {cat:"Yargı", q:"Adli yargının en üst temyiz mercii ___'dır.", a:"Yargıtay", opts:["Danıştay","Anayasa Mahkemesi","Sayıştay"], note:"Adli yargıda son söz Yargıtay'ındır; üyelerinin tamamını HSK seçer."},
+  {cat:"Yargı", q:"İdari yargının en üst temyiz mercii ___'dır.", a:"Danıştay", opts:["Yargıtay","Uyuşmazlık Mahkemesi","AYM"], note:"İdari yargıda son mercii Danıştay'dır; üyelerinin 1/4'ünü Cumhurbaşkanı, 3/4'ünü HSK seçer."},
+  {cat:"Yargı", q:"Adli ve idari yargı arasındaki uyuşmazlıkları ___ kesin çözer.", a:"Uyuşmazlık Mahkemesi", opts:["Anayasa Mahkemesi","Yargıtay","Danıştay"], note:"İki yargı kolu arasındaki görev ve hüküm uyuşmazlıklarını Uyuşmazlık Mahkemesi kesin olarak çözer."},
+  {cat:"Yargı", q:"Hakimler ve Savcılar Kurulu (HSK) ___ üyeden oluşur.", a:"13", opts:["15","11","7"], note:"HSK 13 üyeden oluşur; başkanı Adalet Bakanı'dır. 4 üyeyi Cumhurbaşkanı, 7 üyeyi TBMM seçer."},
+  {cat:"Yargı", q:"HSK'nın başkanı ___'dır.", a:"Adalet Bakanı", opts:["Cumhurbaşkanı","Yargıtay Başkanı","AYM Başkanı"], note:"HSK'nın başkanı Adalet Bakanı, tabii üyesi ise Adalet Bakanlığı Bakan Yardımcısıdır."},
+  {cat:"Yargı", q:"Sayıştay, kamu idarelerinin gelir-giderlerini ___ denetler.", a:"TBMM adına", opts:["Cumhurbaşkanı adına","kendi adına","Danıştay adına"], note:"Sayıştay, merkezi yönetim bütçesi kapsamındaki idareleri TBMM adına denetler. Yüksek mahkeme değildir."},
+  {cat:"Yargı", q:"Yüksek Seçim Kurulu (YSK) ___ asıl üyeden oluşur.", a:"7", opts:["11","15","13"], note:"YSK 7 asıl, 4 yedek üyeden oluşur; üyeler Yargıtay ve Danıştay'ca seçilir. Kararları kesindir, itiraz edilemez."},
+
+  // ================= İDARE HUKUKU =================
+  {cat:"İdare Hukuku", q:"İdarenin bütünlüğü ilkesini sağlayan iki araç ___'dir.", a:"Hiyerarşi ve İdari Vesayet", opts:["Yetki genişliği ve vesayet","Merkez ve taşra","Hiyerarşi ve yetki devri"], note:"İdarenin bütünlüğü, aynı kişilik içinde hiyerarşi, farklı kişilikler arasında ise idari vesayet ile sağlanır."},
+  {cat:"İdare Hukuku", q:"Aynı kamu tüzel kişiliği içindeki ast-üst ilişkisine ___ denir.", a:"hiyerarşi", opts:["idari vesayet","yetki genişliği","yetki devri"], note:"Hiyerarşi devlet içi ast-üst ilişkisidir (Bakan-Genel Müdür, Vali-Kaymakam). Ayrı kişilikler arasındaysa vesayet olur."},
+  {cat:"İdare Hukuku", q:"Merkezi idarenin yerinden yönetim kuruluşları üzerindeki denetimine ___ denir.", a:"idari vesayet", opts:["hiyerarşi","yetki genişliği","takdir yetkisi"], note:"İdari vesayet farklı tüzel kişiler arasındadır (Vali-Belediye Başkanı, YÖK-Üniversite) ve ancak kanunla kurulur."},
+  {cat:"İdare Hukuku", q:"Konusu suç teşkil eden emir ___ yerine getirilmez.", a:"hiçbir suretle", opts:["yazılı ısrar olursa","üst izniyle","olağanüstü halde"], note:"Kanunsuz emirde üst yazılı ısrar ederse ast uygular ve sorumluluk üste geçer; ancak konusu SUÇ olan emir hiçbir şekilde uygulanmaz."},
+  {cat:"İdare Hukuku", q:"İlde devletin ve Cumhurbaşkanının temsilcisi ___'dir.", a:"Vali", opts:["Kaymakam","Belediye Başkanı","Bölge Valisi"], note:"Vali; ilde devletin ve Cumhurbaşkanının temsilcisidir, istisnai memurdur ve Cumhurbaşkanı kararıyla atanır."},
+  {cat:"İdare Hukuku", q:"İlçede Cumhurbaşkanının temsilcisi ___'dır.", a:"Kaymakam", opts:["Vali","Muhtar","Belediye Başkanı"], note:"Kaymakam ilçede Cumhurbaşkanını temsil eder; güvenceli meslek memurudur ve Cumhurbaşkanı onayıyla atanır."},
+  {cat:"İdare Hukuku", q:"Büyükşehir belediyesi için toplam nüfusun en az ___ olması gerekir.", a:"750.000", opts:["5.000","100.000","1.000.000"], note:"Büyükşehir: en az 750.000 nüfus + Kanun. Normal belediye: 5.000 + CB Kararı. Köy: 150-2.000 + İçişleri Bakanlığı."},
+  {cat:"İdare Hukuku", q:"Normal belediye kurulabilmesi için nüfusun en az ___ olması gerekir.", a:"5.000", opts:["2.000","750.000","10.000"], note:"Normal belediye için en az 5.000 nüfus ve Cumhurbaşkanı Kararı gerekir."},
+  {cat:"İdare Hukuku", q:"Köy kurulabilmesi için nüfusun ___ arasında olması gerekir.", a:"150 ile 2.000", opts:["5.000 ile 10.000","500 ile 5.000","150 ile 5.000"], note:"Köy için nüfus 150 ile 2.000 arasında olmalı ve İçişleri Bakanlığı kararı alınmalıdır."},
+  {cat:"İdare Hukuku", q:"Köy kurulması için ___ kararı gerekir.", a:"İçişleri Bakanlığı", opts:["Cumhurbaşkanı","Kanun","Valilik"], note:"Köy İçişleri Bakanlığı kararıyla kurulur (belediye CB Kararı, büyükşehir Kanun ile)."},
+  {cat:"İdare Hukuku", q:"Normal belediye kurulması için ___ alınması gerekir.", a:"Cumhurbaşkanı Kararı", opts:["Kanun","İçişleri Bakanlığı kararı","Valilik kararı"], note:"Normal belediye Cumhurbaşkanı Kararıyla kurulur; büyükşehir ise Kanun gerektirir."},
+  {cat:"İdare Hukuku", q:"Devlet memurlarına verilen disiplin cezaları ___ tanedir.", a:"5", opts:["3","4","6"], note:"5 disiplin cezası: Uyarma, Kınama, Aylıktan Kesme, Kademe İlerlemesinin Durdurulması, Devlet Memurluğundan Çıkarma."},
+  {cat:"İdare Hukuku", q:"Devlet memurluğunda adaylık süresi ___ olamaz.", a:"1 yıldan az, 2 yıldan çok", opts:["6 aydan az","2 yıldan az","3 yıldan çok"], note:"Adaylık 1 yıldan az, 2 yıldan çok olamaz. Aday memurken ilişiği kesilenler 3 yıl memur olamaz."},
+  {cat:"İdare Hukuku", q:"Vergi dairesinin ceza kesmesi idarenin ___ işlem özelliğini gösterir.", a:"tek taraflı ve icrai", opts:["iki taraflı","sözleşmesel","danışsal"], note:"İdari işlem tek yanlıdır ve icrailik (kendiliğinden uygulanabilme) taşır; vergi cezası bunun tipik örneğidir."}
+];
+
+const shuffle = a => a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
+const el = id => document.getElementById(id);
+const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+const TOPICS = [...new Set(DATA.map(d=>d.cat))];
+
+let pool=[], questions=[], idx=0, score=0, answered=false, currentTopic="", wrongs=[];
+
+function renderMenu(){
+  el('menu').classList.remove('hidden');
+  el('game').classList.add('hidden');
+  const list = el('topicList');
+  list.innerHTML = "";
+  const all = document.createElement('button');
+  all.className='topic all';
+  all.innerHTML = `🎲 Tüm Konular (Karışık)<small>${DATA.length} soru</small>`;
+  all.onclick = ()=>startTopic("__ALL__");
+  list.appendChild(all);
+  TOPICS.forEach(t=>{
+    const n = DATA.filter(d=>d.cat===t).length;
+    const b = document.createElement('button');
+    b.className='topic';
+    b.innerHTML = `${t}<small>${n} soru</small>`;
+    b.onclick = ()=>startTopic(t);
+    list.appendChild(b);
+  });
+}
+
+function startTopic(t){
+  currentTopic = t;
+  pool = (t==="__ALL__") ? DATA.slice() : DATA.filter(d=>d.cat===t);
+  el('menu').classList.add('hidden');
+  el('game').classList.remove('hidden');
+  el('topicName').textContent = (t==="__ALL__") ? "Tüm Konular" : t;
+  start();
+}
+
+function buildQuestions(){
+  questions = shuffle(pool).map(item=>{
+    const wr = shuffle(item.opts).slice(0,3);
+    const options = shuffle([item.a, ...wr]);
+    return {item, options, correct:item.a};
+  });
+}
+
+function render(){
+  const item = questions[idx];
+  answered=false;
+  el('qcount').textContent = idx+1;
+  el('qtotal').textContent = questions.length;
+  el('score').textContent = score;
+  el('pbar').style.width = (idx/questions.length*100)+'%';
+  const letters=['A','B','C','D'];
+  const qHtml = esc(item.item.q).replace('___','<span class="blank">?</span>');
+  el('card').innerHTML = `
+    <div class="catbadge">${item.item.cat}</div>
+    <div class="qnum">Soru ${idx+1}</div>
+    <div class="question">${qHtml}</div>
+    <div class="options">
+      ${item.options.map((o,i)=>`
+        <button class="opt" data-val="${esc(o)}">
+          <span class="k">${letters[i]}</span><span>${esc(o)}</span>
+        </button>`).join('')}
+    </div>
+    <div class="fact" id="fact"></div>
+    <button class="next" id="nextBtn">${idx+1<questions.length?'Sonraki Soru →':'Sonuçları Gör 🏆'}</button>
+  `;
+  document.querySelectorAll('.opt').forEach(b=>b.addEventListener('click',choose));
+  el('nextBtn').addEventListener('click',next);
+}
+
+function choose(e){
+  if(answered) return;
+  answered=true;
+  const item=questions[idx];
+  const chosen=e.currentTarget.dataset.val;
+  document.querySelectorAll('.opt').forEach(b=>{
+    b.disabled=true;
+    if(b.dataset.val===item.correct) b.classList.add('correct');
+    else if(b.dataset.val===chosen) b.classList.add('wrong');
+  });
+  const isCorrect = chosen===item.correct;
+  if(isCorrect){
+    score++;
+    el('score').textContent=score;
+  } else {
+    wrongs.push({q:item.item.q, cat:item.item.cat, yours:chosen, correct:item.correct, note:item.item.note});
+  }
+  const f=el('fact');
+  f.innerHTML = "<div>✅ Doğru cevap: <span class='ans'>"+esc(item.correct)+"</span></div>"
+              + "<div class='exp' style='margin-top:6px'>💡 "+esc(item.item.note)+"</div>";
+  f.style.display='block';
+  el('nextBtn').style.display='block';
+}
+
+function next(){
+  idx++;
+  if(idx<questions.length) render();
+  else showResult();
+}
+
+function showResult(){
+  el('pbar').style.width='100%';
+  let msg, emoji;
+  const pct=score/questions.length;
+  if(pct===1){msg="Kusursuz! Vatandaşlığa tam hâkimsin.";emoji="🏆";}
+  else if(pct>=0.7){msg="Harika! Çok iyi çalışmışsın.";emoji="🎉";}
+  else if(pct>=0.4){msg="Fena değil, biraz daha tekrar!";emoji="🙂";}
+  else{msg="Konuyu bir daha gözden geçirmelisin!";emoji="📘";}
+
+  let reviewHtml = "";
+  if(wrongs.length===0){
+    reviewHtml = `<div class="allcorrect">🎯 Hiç yanlışın yok, tebrikler!</div>`;
+  } else {
+    reviewHtml = `<div class="review"><h3>❌ Yanlış Yaptığın ${wrongs.length} Soru</h3>`;
+    wrongs.forEach(w=>{
+      const qText = esc(w.q).replace('___','<span style="color:var(--accent)">_____</span>');
+      reviewHtml += `
+        <div class="revitem">
+          <span class="cat">${w.cat}</span>
+          <div class="q">${qText}</div>
+          <div class="yours">✗ Senin cevabın: ${esc(w.yours)}</div>
+          <div class="correct">✓ Doğru cevap: ${esc(w.correct)}</div>
+          <div class="exp">💡 ${esc(w.note)}</div>
+        </div>`;
+    });
+    reviewHtml += `</div>`;
+  }
+
+  el('card').innerHTML=`
+    <div class="result">
+      <div style="font-size:2.5rem">${emoji}</div>
+      <div class="big">${score} / ${questions.length}</div>
+      <div class="msg">${msg}</div>
+      <p>Doğru cevap oranın: %${Math.round(pct*100)}</p>
+      <button class="next" style="display:block" id="again">Tekrar Oyna 🔄</button>
+      <button class="backbtn" style="margin-top:10px;width:100%;padding:12px" id="toMenu">Konu Seç</button>
+    </div>
+    ${reviewHtml}`;
+  el('again').addEventListener('click',start);
+  el('toMenu').addEventListener('click',renderMenu);
+}
+
+function start(){
+  idx=0;score=0;wrongs=[];
+  buildQuestions();
+  render();
+}
+
+el('backBtn').addEventListener('click',renderMenu);
+renderMenu();
+</script>
+</body>
+</html>
